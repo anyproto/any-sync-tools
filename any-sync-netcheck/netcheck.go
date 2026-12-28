@@ -173,7 +173,9 @@ func probeYamux(a *app.App, addr string) {
 
 	l.Debug("start handshake")
 	hst := time.Now()
-	cctx, err := ss.SecureOutbound(ctx, conn)
+	// host is sent as SNI, same as the any-sync yamux transport does
+	host, _, _ := net.SplitHostPort(addr)
+	cctx, err := ss.SecureOutbound(ctx, conn, host)
 	if err != nil {
 		l.Warn("handshake error", zap.Error(err), zap.Duration("dur", time.Since(hst)))
 		return
@@ -310,6 +312,9 @@ func (c config) GetQuic() quic.Config {
 	}
 }
 
+// any-sync resolves components by runtime type assertion, so check it at compile time
+var _ nodeconf.Service = nodeConf{}
+
 type nodeConf struct {
 }
 
@@ -337,6 +342,16 @@ func (n nodeConf) IsResponsible(spaceId string) bool {
 func (n nodeConf) FilePeers() []string {
 	return nil
 }
+
+func (n nodeConf) FileV2Peers() []string {
+	return nil
+}
+
+func (n nodeConf) FileV2NodeIds(spaceId string) []string {
+	return nil
+}
+
+func (n nodeConf) ObserveChanges(observer nodeconf.ChangeObserver) {}
 
 func (n nodeConf) ConsensusPeers() []string {
 	return nil
